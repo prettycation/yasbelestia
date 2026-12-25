@@ -23,7 +23,6 @@ body:
         - Bar or frame
         - Dashboard
         - Small media player
-        - Launcher
         - Notes and tasks
         - Notifications and toasts
         - Utilities (screenshot, recorder)
@@ -31,7 +30,7 @@ body:
         - Weather
         - CPU temperature
         - Welcome guide and settings
-        - Komorebi workspaces
+        - GlazeWM workspaces
         - Other
     validations:
       required: true

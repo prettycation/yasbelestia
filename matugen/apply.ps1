@@ -1,5 +1,5 @@
 # Colours YASB (and tacky-borders) from the current Windows wallpaper with matugen.
-# FrameWallpaperSync runs it when the wallpaper changes, and the guide's settings and the launcher when a new Material You
+# FrameWallpaperSync runs it when the wallpaper changes, and the guide's settings when a new Material You
 # scheme or mode is picked; each passes -Scheme and -Mode, which the theme's settings keep.
 # FrameWallpapers passes -Image, the picked wallpaper's preview, to recolour at once instead of waiting the ~6 s
 # Wallpaper Engine takes to update Windows' wallpaper (which then recolours again from the real picture).
@@ -34,24 +34,6 @@ if ((Test-Path -LiteralPath $tackyConfig) -and (Test-Path -LiteralPath $tackyCol
     $new = $new -replace '(monocle_color: )"[^"]*"', "`${1}`"$($c.monocle)`""
     $new = $new -replace '(floating_color: )"[^"]*"', "`${1}`"$($c.floating)`""
     if ($new -ne $old) { [IO.File]::WriteAllText($tackyConfig, $new) }
-}
-
-# komorebi's borders: the same colours, saved in komorebi.json's border_colours and applied to the running komorebi
-$komorebiConfig = if ($env:KOMOREBI_CONFIG_HOME) { Join-Path $env:KOMOREBI_CONFIG_HOME 'komorebi.json' } else { Join-Path $env:USERPROFILE 'komorebi.json' }
-if ((Test-Path -LiteralPath $tackyColors) -and (Test-Path -LiteralPath $komorebiConfig)) {
-    $c = @{}
-    Get-Content -LiteralPath $tackyColors | ForEach-Object { $k, $v = $_ -split '=', 2; if ($v) { $c[$k.Trim()] = $v.Trim() } }
-    $kinds = [ordered]@{ single = $c.active; stack = $c.stack; monocle = $c.monocle; floating = $c.floating; unfocused = $c.inactive }
-    $old = [IO.File]::ReadAllText($komorebiConfig)
-    $new = $old
-    foreach ($kind in $kinds.Keys) { $new = $new -replace "(`"$kind`"\s*:\s*)`"#[0-9a-fA-F]{6}`"", "`${1}`"$($kinds[$kind])`"" }
-    if ($new -ne $old) { [IO.File]::WriteAllText($komorebiConfig, $new) }
-    if (Get-Process komorebi -ErrorAction SilentlyContinue) {
-        foreach ($kind in $kinds.Keys) {
-            $hex = $kinds[$kind].TrimStart('#')
-            komorebic border-colour -w $kind ([Convert]::ToInt32($hex.Substring(0, 2), 16)) ([Convert]::ToInt32($hex.Substring(2, 2), 16)) ([Convert]::ToInt32($hex.Substring(4, 2), 16)) | Out-Null
-        }
-    }
 }
 
 # Your own extra targets, if any: local.ps1 next to this script gets matugen, the picture and the scheme

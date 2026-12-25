@@ -9,14 +9,13 @@ import Yasb.Bar
 import Yasb.Themes
 import "../FrameWelcome"
 
-// The app bar under the workspaces: the favourite apps (the launcher's, AppList.qml), then the other open apps of this
+// The app bar under the workspaces: the favourite apps (AppList.qml), then the other open apps of this
 // screen, on every workspace, one icon per app, loose on the bar. A dot toward the screen's edge marks an app with
 // windows, and a longer one in the accent colour the app in front. Resting the pointer on an icon shows its windows,
 // live, in the bar's shared panel (Popout.qml, via `popoutParts` in frame.qml); click one there to switch to it. Click
 // an icon to switch to its window (again to minimize it), or to start a favourite; middle-click starts another one;
 // drag a favourite to move it; right-click shows the app's details (AppInfo.qml) and its pin, icon and divider
 // buttons in the panel instead.
-// Here when the welcome guide's settings put the app bar under the workspaces; otherwise it's in the launcher.
 Item {
     id: taskbar
 
@@ -32,7 +31,7 @@ Item {
     required property BarBase bar
     readonly property Theme theme: bar.theme
 
-    property bool on: ThemeSettings.appBar === "side"
+    property bool on: true
     property int iconSize: 16
     // Room for each icon, and between them, in pixels; a divider's room along the bar
     property int itemSize: 26

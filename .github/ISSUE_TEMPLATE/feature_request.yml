@@ -17,14 +17,13 @@ body:
         - Bar or frame
         - Dashboard
         - Small media player
-        - Launcher
         - Notes and tasks
         - Notifications and toasts
         - Utilities (screenshot, recorder)
         - Wallpapers and colours (matugen)
         - Weather
         - Welcome guide and settings
-        - Komorebi workspaces
+        - GlazeWM workspaces
         - Something new
     validations:
       required: true

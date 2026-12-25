@@ -64,14 +64,13 @@ Item {
     readonly property var settingsSections: [
         { glyph: "partly_cloudy_day", name: qsTr("Weather & time"), detail: qsTr("Place, units, clock") },
         { glyph: "palette", name: qsTr("Colours & wallpaper"), detail: qsTr("Scheme, mode, the picker") },
-        { glyph: "apps", name: qsTr("Apps & taskbar"), detail: qsTr("App bar, launcher, Windows' taskbar") },
-        { glyph: "grid_view", name: qsTr("Workspaces"), detail: qsTr("Pills, komorebi") },
+        { glyph: "apps", name: qsTr("Apps & taskbar"), detail: qsTr("App bar, Windows' taskbar") },
+        { glyph: "grid_view", name: qsTr("Workspaces"), detail: qsTr("Pills, GlazeWM") },
         { glyph: "tune", name: qsTr("General"), detail: qsTr("Screens, pop-ups, recorder") },
-        { glyph: "keyboard", name: qsTr("Shortcuts"), detail: qsTr("Launcher, wallpapers, session") }
+        { glyph: "keyboard", name: qsTr("Shortcuts"), detail: qsTr("Wallpapers, session, dashboard") }
     ]
     // The theme's shortcuts, each a setting in ThemeSettings
     readonly property var shortcuts: [
-        { key: "launcherHotkey", name: qsTr("Launcher"), detail: qsTr("Opens the launcher, as a click on the bottom edge's middle does.") },
         { key: "wallpapersHotkey", name: qsTr("Wallpapers"), detail: qsTr("Opens the wallpaper picker on the screen under the pointer.") },
         { key: "sessionHotkey", name: qsTr("Session menu"), detail: qsTr("Lock, sign out, sleep, restart and shut down.") },
         { key: "dashboardHotkey", name: qsTr("Dashboard"), detail: qsTr("Opens the dashboard until the shortcut, Escape or a click elsewhere.") }
@@ -108,17 +107,9 @@ Item {
     readonly property var pageNames: [qsTr("Welcome"), qsTr("What it needs"), qsTr("Settings"),
         qsTr("Where things are"), qsTr("Extras")]
     readonly property var notes: changelog.filter(entry => entry.version > changesSince)
-    // Any one of the window managers: komorebi with whkd for its keys, GlazeWM, or LeopardWM, whose workspaces show
-    // through its GlazeWM compatibility
-    readonly property var windowManager: checks.komorebi || !(checks.glazewm || checks.leopardwm)
-        ? { name: "komorebi", detail: qsTr("Tiling and the workspaces; GlazeWM or LeopardWM work too"), ok: checks.komorebi,
-            fix: "winget install LGUG2Z.komorebi" }
-        : checks.glazewm ? { name: "GlazeWM", detail: qsTr("Tiling and the workspaces"), ok: true }
-        : { name: "LeopardWM", detail: qsTr("Tiling; turn on its GlazeWM compatibility for the workspaces"), ok: true }
     readonly property var requirements: [
-        windowManager,
-        ...(checks.komorebi ? [{ name: "whkd", detail: qsTr("komorebi's keys"), ok: checks.whkd,
-            fix: "winget install LGUG2Z.whkd" }] : []),
+        { name: "GlazeWM", detail: qsTr("Tiling and the workspaces"), ok: checks.glazewm,
+            fix: "winget install glzr-io.glazewm" },
         { name: "matugen", detail: qsTr("Colours from the wallpaper"), ok: checks.matugen, fix: "cargo install matugen" }
     ]
     readonly property int readyCount: requirements.filter(item => item.ok).length
@@ -140,8 +131,6 @@ Item {
           hotkey: false },
         { key: qsTr("Right edge, bottom"), action: qsTr("Utilities: toggles, updates, power mode, Pomodoro"),
           zone: "rightBottom", image: "utilities", hotkey: false },
-        { key: welcome.keyText(ThemeSettings.launcherHotkey), action: qsTr("Launcher, also a click on the bottom edge's middle"), zone: "bottom",
-          image: "launcher", hotkey: true },
         { key: welcome.keyText(ThemeSettings.wallpapersHotkey), action: qsTr("Wallpapers, on the screen under the pointer"), zone: "top", image: "wallpapers",
           hotkey: true },
         { key: welcome.keyText(ThemeSettings.sessionHotkey), action: qsTr("Session menu"), zone: "right", image: "session", hotkey: true },
@@ -477,14 +466,13 @@ Item {
             topRight: [0.7, 0, 0.27, 0.52, "down"],
             right: [0.86, 0.3, 0.14, 0.4, "left"],
             rightBottom: [0.68, 0.4, 0.32, 0.6, "left"],
-            bottom: [0.3, 0.52, 0.4, 0.48, "up"],
             center: [0.32, 0.3, 0.36, 0.4, "fade"],
             left: [0, 0.4, 0.28, 0.26, "right"]
         })
         // Where the pointer rests for each zone
         readonly property var pointers: ({
             top: [0.5, 0.02], topRight: [0.9, 0.02], right: [0.985, 0.5], rightBottom: [0.985, 0.88],
-            bottom: [0.5, 0.98], center: [0.5, 0.5], left: [0.03, 0.55]
+            center: [0.5, 0.5], left: [0.03, 0.55]
         })
         readonly property var area: panels[zone] ?? panels.top
         readonly property var point: pointers[zone] ?? pointers.top
@@ -630,7 +618,7 @@ Item {
             visible: mini.hotkey !== ""
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.horizontalCenterOffset: mini.side / 2
-            y: mini.zone === "bottom" ? mini.height * 0.3 - height / 2 : mini.height * 0.7 - height / 2
+            y: mini.height * 0.7 - height / 2
             width: hotkeyLabel.implicitWidth + 20
             height: 28
             radius: 8
@@ -782,7 +770,7 @@ Item {
                         anchors.fill: parent
 
                         property int step: 0
-                        readonly property var zones: ["top", "rightBottom", "bottom", "topRight", "right"]
+                        readonly property var zones: ["top", "rightBottom", "topRight", "right"]
 
                         Timer {
                             interval: 1700
@@ -1449,7 +1437,7 @@ Item {
                                         }
                                         Label {
                                             Layout.fillWidth: true
-                                            text: qsTr("The settings page opens again from the bar menu. Every other option is a property at the top of a widget's file in the widgets folder, such as the launcher's hotkey.")
+                                            text: qsTr("The settings page opens again from the bar menu. Every other option is a property at the top of a widget's file in the widgets folder.")
                                             color: welcome.secondaryColor
                                             font.pixelSize: 11
                                         }

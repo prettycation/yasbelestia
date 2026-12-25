@@ -474,9 +474,8 @@ Item {
         id: windowManagerCheck
 
         command: ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
-            "(Get-Process komorebi, glazewm, leopardwm -ErrorAction SilentlyContinue | Select-Object -First 1).Name"]
-        onFinished: dashboard.windowManager = ({ komorebi: "komorebi", glazewm: "GlazeWM", leopardwm: "LeopardWM" })[
-            output.trim()] ?? qsTr("No tiling")
+            "(Get-Process glazewm -ErrorAction SilentlyContinue | Select-Object -First 1).Name"]
+        onFinished: dashboard.windowManager = output.trim().toLowerCase() === "glazewm" ? "GlazeWM" : qsTr("No tiling")
     }
 
     // Where the theme keeps the files it fetches: %LOCALAPPDATA%\YASB\data, in this widget's folder

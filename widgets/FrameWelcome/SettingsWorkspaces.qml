@@ -3,7 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 
-// The guide's Workspaces settings: the pills and what komorebi starts with
+// The guide's Workspaces settings: the pills
 ColumnLayout {
     id: workspaces
 
@@ -28,15 +28,7 @@ ColumnLayout {
     }
     Setting {
         title: qsTr("Virtual desktops")
-        description: qsTr("While komorebi, GlazeWM or LeopardWM isn't running, the pills show Windows' virtual desktops; off shows nothing.")
+        description: qsTr("While GlazeWM isn't running, the pills show Windows' virtual desktops; off shows nothing.")
         key: "virtualDesktops"
-    }
-    Setting {
-        visible: workspaces.guide.checks.komorebi === true
-        title: qsTr("Start with komorebi")
-        description: qsTr("What the bar's komorebi buttons start, stop and reload with it: whkd for its keys, masir for focus following the mouse, komorebi's own bar.")
-        key: "komorebiWith"
-        multiple: true
-        options: [{ id: "whkd", name: "whkd" }, { id: "masir", name: "masir" }, { id: "bar", name: "komorebi-bar" }]
     }
 }

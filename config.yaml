@@ -19,8 +19,7 @@ bars:
     reserve_space: true
     widgets:
       top:
-        - FrameKomorebiControl
-        - FrameKomorebi
+        - FrameGlazeWM
         - FrameTaskbar
       center:
         - FrameActiveWindow
@@ -80,6 +79,4 @@ bars:
     hide_on_fullscreen: true
     reserve_space: true
     widgets:
-      # Takes no room; Alt+Space or a click on this bar's middle grows the launcher up out of it
-      center:
-        - FrameLauncher
+      center: []

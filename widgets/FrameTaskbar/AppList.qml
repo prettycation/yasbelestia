@@ -4,7 +4,7 @@ import QtQuick
 import Yasb
 import "../FrameWelcome"
 
-// The app bar's apps, in the launcher's bottom panel or on the side bar: the favourites (kept in the theme's settings,
+// The side app bar's apps: the favourites (kept in the theme's settings,
 // in order, with dividers and their own icons), then the open apps that aren't one. Each item is
 // { key, favorite, app (Start's), task (the window tracker's app), windows, divider, name, icon }.
 QtObject {
@@ -17,7 +17,7 @@ QtObject {
 
     readonly property TaskbarApps tasks: TaskbarApps {
         screenName: list.screenName
-        // komorebi cloaks the windows of the other workspaces; they stay listed
+        // Keep windows of the other workspaces listed.
         onlyVisible: false
         ignoreProcesses: list.ignoreProcesses
     }

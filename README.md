@@ -10,7 +10,7 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 
 [![YASB](https://img.shields.io/badge/YASB-3.0%20alpha-8aadf4?style=for-the-badge&logo=qt&logoColor=white)](https://github.com/amnweb/yasb)
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4?style=for-the-badge&logo=windows11&logoColor=white)](https://www.microsoft.com/windows)
-[![komorebi](https://img.shields.io/badge/komorebi-tiling-a6da95?style=for-the-badge)](https://github.com/LGUG2Z/komorebi)
+[![GlazeWM](https://img.shields.io/badge/GlazeWM-tiling-a6da95?style=for-the-badge)](https://github.com/glzr-io/glazewm)
 [![matugen](https://img.shields.io/badge/matugen-Material%20You-f5a97f?style=for-the-badge)](https://github.com/InioX/matugen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-eed49f?style=for-the-badge)](LICENSE)
 
@@ -18,17 +18,15 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 
 </div>
 
+This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) keeps GlazeWM as its only supported tiling window manager and removes the built-in launcher.
+
 ## ✨ Features
 
 - 🖼️ **Frame** – four bars drawn as one frame with rounded inner corners, on the main screen or on every screen.
-- 🧩 **Workspaces** – workspaces of [komorebi](https://github.com/LGUG2Z/komorebi),
-  [GlazeWM](https://github.com/glzr-io/glazewm) or [LeopardWM](https://github.com/jcardama/LeopardWM) as pills; the
-  active one shows its windows' icons. With komorebi, above them, a live drawing of the layout that opens a layout
-  picker and start/stop/reload/pause. Without one, Windows' virtual desktops in the same pills (or nothing, in the
-  guide's settings).
-- 📌 **App bar** – your favourite apps, then the other open ones, one icon per app with a dot for its windows: in the
-  launcher's panel or under the workspaces, as the guide's settings say; right-click one, or the active window, for
-  its details.
+- 🧩 **Workspaces** – [GlazeWM](https://github.com/glzr-io/glazewm) workspaces as pills; the active one shows its
+  windows' icons. While GlazeWM is disconnected, Windows' virtual desktops can be shown instead.
+- 📌 **App bar** – your favourite apps, then the other open ones, one icon per app with a dot for its windows, under
+  the workspaces; right-click one, or the active window, for its details.
 - 🪟 **Active window** – icon and title, with a live thumbnail on hover.
 - 🔊 **Status pill** – sound and microphone, network, Bluetooth (hidden without an adapter), battery and
   notifications, each with its own panel.
@@ -37,9 +35,6 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 - 🎛️ **Right edge** – notification toasts, a volume/brightness OSD, a session menu and a utilities panel with a control
   centre like Windows' quick settings (tiles and the battery), updates (Windows, winget, Scoop and the theme),
   power mode and a Pomodoro timer.
-- 🔎 **Launcher** – `Alt+Space` or a click on the bottom edge's middle: apps with their icons, `/` files, `=` maths, `>` system
-  commands, `?` the web, and `:` the theme's actions (colour scheme, dark or light), under the app bar, with favourites
-  you pin and your own icons if you like; the guide's settings show the search, the app bar or both.
 - 📅 **Agenda** – the clock's calendar keeps your events, with times, repeats, reminders and colours, shows Google's or
   any calendar from its iCal link, imports and exports `.ics` files, and puts a dot on the clock before an event.
 - 📝 **Notes and tasks** – hover the top edge's right end: quick notes to pin or edit in place, and tasks to tick
@@ -48,10 +43,12 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
   playlist, drawn on the screen over the bottom bar: angled slices, a grid, a wall or a honeycomb, with favourites, a
   search, colour filters, shuffling, YASB's transitions and [Wallhaven](https://wallhaven.cc)'s pictures.
 - 🎨 **Dynamic colours** – [matugen](https://github.com/InioX/matugen) turns the wallpaper into a Material You scheme
-  for the bar, komorebi's window borders and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders).
+  for the bar and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders).
 - 🤖 **Claude usage** – your Claude plan limits on the dashboard, from Claude Code's sign-in.
 
 ## 📸 Screenshots
+
+These are upstream screenshots; some show the original layout before this fork was simplified.
 
 | Dashboard | Media |
 |---|---|
@@ -60,16 +57,14 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 | ![Performance](.github/screenshots/performance.png) | ![Weather](.github/screenshots/weather.png) |
 | **Utilities** | **Wallpapers** |
 | ![Utilities](.github/screenshots/utilities.png) | ![Wallpapers](.github/screenshots/wallpapers.png) |
-| **Launcher** | **Small player** |
-| ![Launcher](.github/screenshots/launcher.png) | ![Small player](.github/screenshots/player.png) |
 | **Notes** | **Tasks** |
 | ![Notes](.github/screenshots/notes.png) | ![Tasks](.github/screenshots/tasks.png) |
 | **Welcome** | **Settings** |
 | ![Welcome](.github/screenshots/welcome.gif) | ![Settings](.github/screenshots/settings.png) |
 
-| komorebi | Tray | Sound |
+| Small player | Tray | Sound |
 |---|---|---|
-| ![komorebi](.github/screenshots/komorebi.png) | ![Tray](.github/screenshots/systray.png) | ![Sound](.github/screenshots/sound.png) |
+| ![Small player](.github/screenshots/player.png) | ![Tray](.github/screenshots/systray.png) | ![Sound](.github/screenshots/sound.png) |
 | **Network** | **Notifications** | **Clock** |
 | ![Network](.github/screenshots/network.png) | ![Notifications](.github/screenshots/notifications.png) | ![Clock](.github/screenshots/clock.png) |
 
@@ -78,9 +73,7 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 ## 📦 Requirements
 
 - YASB 3.0 (the QML rewrite, alpha)
-- Optional, a tiling window manager: komorebi with whkd, GlazeWM, or LeopardWM with its GlazeWM compatibility on
-  (Settings, or `[glazewm_compat]` `enabled = true` in its config) for the workspaces; without one they're Windows'
-  virtual desktops
+- GlazeWM for tiling and workspaces (optional Windows virtual desktop fallback when disconnected)
 - Fonts: [Rubik](https://fonts.google.com/specimen/Rubik) and [Material Symbols Rounded](https://fonts.google.com/icons),
   downloaded from Google's repositories and installed in Windows for your user on the first start, without
   administrator rights
@@ -92,7 +85,7 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 ## 🚀 Install
 
 ```powershell
-yasbc addons install https://github.com/AshbornXS/yasbelestia
+yasbc addons install https://github.com/prettycation/yasbelestia
 ```
 
 It replaces your config folder, which YASB first saves as a ZIP file in `~\.config\yasb-backups`, and restarts YASB.
@@ -102,7 +95,7 @@ guide opens. Update it from the utilities panel, or with `yasbc addons update as
 Or with git, after backing up `~\.config\yasb`:
 
 ```powershell
-git clone https://github.com/AshbornXS/yasbelestia "$env:USERPROFILE\.config\yasb"
+git clone https://github.com/prettycation/yasbelestia "$env:USERPROFILE\.config\yasb"
 yasbc reload
 ```
 
@@ -114,13 +107,11 @@ and offers the extras. The settings come in sections:
 - **Weather & time**: the place, the units and the clock.
 - **Colours & wallpaper**: dark or light, the colour scheme, where the wallpapers come from, the picker's layout and
   YASB's transition.
-- **Apps & taskbar**: where the app bar shows and what it holds, what the bottom panel opens, opening the launcher on
-  hover, and Windows' taskbar, shown, hiding itself or hidden while YASB runs.
-- **Workspaces**: window icons, empty workspaces, virtual desktops without a window manager, and what komorebi starts
-  with (whkd, masir, komorebi-bar).
+- **Apps & taskbar**: what the app bar holds and Windows' taskbar, shown, hiding itself or hidden while YASB runs.
+- **Workspaces**: window icons, empty workspaces and the optional virtual desktop fallback.
 - **General**: the screens the frame is on, how long notification pop-ups stay, the screen recorder and YASB's update
   check.
-- **Shortcuts**: the launcher, the wallpapers, the session menu and the dashboard.
+- **Shortcuts**: the wallpapers, the session menu and the dashboard.
 
 After an update it shows what changed instead. The bar menu opens the guide, its settings and the changes again.
 The settings (the colour scheme included), notes, tasks and what the theme remembers are kept in YASB's data folder,
@@ -137,7 +128,6 @@ new release, raise the one and add an entry to the other.
 | Top edge, right end | Notes and tasks (click in the panel to type) |
 | Right edge, middle | Volume and brightness |
 | Right edge, bottom | Utilities |
-| `Alt+Space`, or a click on the bottom edge's middle | Launcher (opening on hover is in the guide's settings) |
 | `Alt+Shift+U` | Session menu |
 | `Alt+B` | Wallpaper picker, on the screen under the pointer |
 | Right-click a bar | Bar menu, with the welcome guide and what's new |
@@ -185,7 +175,7 @@ sets it to a picture of what it shows) and runs [matugen/apply.ps1](matugen/appl
 | Template | Writes |
 |---|---|
 | `yasb-theme.template` | `themes/matugen.qml` |
-| `tacky-colors.template` | komorebi's `border_colours` (saved and applied live) and the colour lines of `~\.config\tacky-borders\config.yaml` |
+| `tacky-colors.template` | the colour lines of `~\.config\tacky-borders\config.yaml` |
 
 Edit the templates, not their output. The scheme variant and dark/light mode are picked in the guide's settings and
 kept with the other settings. To colour more apps, add a `matugen/local.ps1`; `apply.ps1` runs it with matugen's

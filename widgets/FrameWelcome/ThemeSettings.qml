@@ -39,9 +39,6 @@ QtObject {
     // The Material You scheme and dark or light mode matugen draws the wallpaper's colours with
     property string scheme: "scheme-smart"
     property string schemeMode: "dark"
-    // Where the app bar shows, the favourites and then the open apps: launcher (in the bottom panel, as the bottom
-    // panel setting says) or side (under the workspaces); and whether it has the favourites, the open apps, or both
-    property string appBar: "launcher"
     property bool appBarFavorites: true
     property bool appBarOpen: true
     // Windows' taskbar hidden for good, not only hiding itself, while YASB runs (taskbar.ps1)
@@ -51,12 +48,6 @@ QtObject {
     property bool hideEmptyWorkspaces: false
     // Windows' virtual desktops as the workspaces while no window manager runs
     property bool virtualDesktops: true
-    // What komorebi starts and stops with: whkd, masir, bar
-    property var komorebiWith: ["whkd"]
-    // The launcher also opens when the pointer rests on the bottom edge's middle
-    property bool launcherOnHover: false
-    // What the bottom edge's middle opens: launcher (the search), favorites (the pinned apps) or both
-    property string bottomPanel: "both"
     // The pinned apps in order, each { id: the app's id in Windows, icon: an image's URL, "" for the app's own }
     property var favorites: []
     // How long a notification card stays on the right edge, in milliseconds; 0 shows none
@@ -70,9 +61,8 @@ QtObject {
     // The theme's global shortcuts, as YASB's Hotkey reads them, such as "alt+shift+u"; "" for none. The guide's
     // settings bring these defaults back
     readonly property var hotkeyDefaults: ({
-        launcherHotkey: "alt+space", wallpapersHotkey: "alt+b", sessionHotkey: "alt+shift+u", dashboardHotkey: ""
+        wallpapersHotkey: "alt+b", sessionHotkey: "alt+shift+u", dashboardHotkey: ""
     })
-    property string launcherHotkey: hotkeyDefaults.launcherHotkey
     property string wallpapersHotkey: hotkeyDefaults.wallpapersHotkey
     property string sessionHotkey: hotkeyDefaults.sessionHotkey
     property string dashboardHotkey: hotkeyDefaults.dashboardHotkey
@@ -84,13 +74,13 @@ QtObject {
         // Colours & wallpaper
         "schemeMode", "scheme", "wallpaperSource", "wallpaperFolder", "wallpaperLayout", "wallpaperTransition",
         // Apps & taskbar
-        "appBar", "appBarFavorites", "appBarOpen", "bottomPanel", "launcherOnHover", "hideTaskbar", "favorites",
+        "appBarFavorites", "appBarOpen", "hideTaskbar", "favorites",
         // Workspaces
-        "workspaceIcons", "hideEmptyWorkspaces", "virtualDesktops", "komorebiWith",
+        "workspaceIcons", "hideEmptyWorkspaces", "virtualDesktops",
         // General
         "toastTimeout", "recorder", "obsPassword",
         // Shortcuts
-        "launcherHotkey", "wallpapersHotkey", "sessionHotkey", "dashboardHotkey",
+        "wallpapersHotkey", "sessionHotkey", "dashboardHotkey",
         // Remembered, not picked in the guide
         "seenVersion", "resume", "mediaPinned"
     ]
@@ -129,9 +119,6 @@ QtObject {
             oldScheme.length === 2 ? { scheme: oldScheme[0], schemeMode: oldScheme[1] } : {}, parse(file))
         if (FileStore.exists(oldPinFile))
             saved.mediaPinned = FileStore.read(oldPinFile).trim() === "true"
-        // Before version 4 the app bar under the workspaces was its own taskbar, on or off
-        if (saved.appBar === undefined && saved.taskbar === true)
-            saved.appBar = "side"
         for (const key of keys) {
             if (typeof saved[key] === typeof this[key])
                 this[key] = saved[key]

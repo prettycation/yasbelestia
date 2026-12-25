@@ -17,7 +17,6 @@ Item {
     required property BarBase bar
     readonly property Theme theme: bar.theme
 
-    // Alt+U belongs to whkd (Nitro Sense)
     // Set in the welcome guide's settings
     property string hotkey: ThemeSettings.sessionHotkey
     property int buttonSize: 72
