@@ -83,8 +83,10 @@ general:
     enabled: false
 workspaces:
   - name: '1'
+    bind_to_monitor: 0
     keep_alive: true
   - name: '2'
+    bind_to_monitor: 0
     keep_alive: true
 window_rules:
   - commands: ['ignore']
@@ -177,6 +179,8 @@ window_rules:
     $workspaces = & $wmcli query workspaces | Out-String
     Write-Host $workspaces
     if ($LASTEXITCODE -ne 0) { throw 'GlazeWM IPC query failed' }
+    $wmState = $workspaces | ConvertFrom-Json
+    if (!$wmState.success -or @($wmState.data.workspaces).Count -lt 2) { throw 'GlazeWM test fixture did not activate both workspaces' }
     & $wmcli command focus --workspace 1
     if ($LASTEXITCODE -ne 0) { throw 'Could not focus workspace 1' }
     $yasbProcess = Start-Process $yasb -PassThru

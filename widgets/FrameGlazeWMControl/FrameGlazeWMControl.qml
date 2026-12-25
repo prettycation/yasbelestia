@@ -197,8 +197,8 @@ Item {
                 Repeater {
                     model: [
                         { label: qsTr("Start"), enabled: !control.running, args: [] },
-                        { label: qsTr("Exit"), enabled: control.running, args: ["command", "wm-exit"] },
-                        { label: qsTr("Reload config"), enabled: control.running, args: ["command", "wm-reload-config"] },
+                        { label: qsTr("Exit"), enabled: control.running && control.paused !== true, args: ["command", "wm-exit"] },
+                        { label: qsTr("Reload config"), enabled: control.running && control.paused !== true, args: ["command", "wm-reload-config"] },
                         { label: control.paused === true ? qsTr("Resume") : control.paused === false ? qsTr("Pause") : qsTr("Toggle pause"),
                           enabled: control.running, args: ["command", "wm-toggle-pause"] },
                         { label: qsTr("Horizontal split"), enabled: control.running && control.direction !== "horizontal" && control.paused !== true,
