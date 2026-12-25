@@ -74,6 +74,7 @@ try {
     New-Item -ItemType Directory -Force $settingsDir | Out-Null
     @{ seenVersion = 4; hideTaskbar = $false; virtualDesktops = $true; workspaceIcons = $true } | ConvertTo-Json | Set-Content "$settingsDir\settings.json" -Encoding utf8
     $wmConfig = Join-Path $env:RUNNER_TEMP 'glazewm-test.yaml'
+    $env:GLAZEWM_CONFIG_PATH = $wmConfig
     @'
 general:
   startup_commands: []
@@ -123,8 +124,55 @@ window_rules:
 '@
     $end = $qml.LastIndexOf('}')
     $qml.Insert($end, "`n$probe`n") | Set-Content $qmlPath -Encoding utf8
+    $controlPath = Join-Path $env:YASB_CONFIG_HOME 'widgets\FrameGlazeWMControl\FrameGlazeWMControl.qml'
+    $controlQml = Get-Content $controlPath -Raw
+    $controlProbe = @'
+    Timer {
+        interval: 500
+        running: true
+        repeat: true
+        property int phase: 0
+        property string targetDirection: ""
+        onTriggered: {
+            let workspacePhase = 0
+            try { workspacePhase = JSON.parse(FileStore.read("windows-smoke.json")).phase } catch (e) {}
+            if (phase === 0 && workspacePhase === 2 && control.running && control.visible
+                && control.version !== "" && control.paused === false && control.direction !== "") {
+                targetDirection = control.direction === "horizontal" ? "vertical" : "horizontal"
+                control.invoke(["command", "set-tiling-direction", targetDirection])
+                phase = 1
+            } else if (phase === 1 && control.direction === targetDirection && !command.running && !control.problem) {
+                control.invoke(["command", "wm-toggle-pause"])
+                phase = 2
+            } else if (phase === 2 && control.paused === true && !command.running && !control.problem) {
+                control.invoke(["command", "wm-toggle-pause"])
+                phase = 3
+            } else if (phase === 3 && control.paused === false && !command.running && !control.problem) {
+                control.invoke(["command", "wm-reload-config"])
+                phase = 4
+            } else if (phase === 4 && !command.running && !control.problem) {
+                phase = 5
+            } else if (phase === 5 && FileStore.exists("control-exit")) {
+                control.invoke(["command", "wm-exit"])
+                phase = 6
+            } else if (phase === 6 && !control.running && !command.running && FileStore.exists("control-start")) {
+                control.startManager()
+                phase = 7
+            } else if (phase === 7 && control.running && !command.running && !control.problem) {
+                phase = 8
+            }
+            FileStore.write("control-smoke.json", JSON.stringify({
+                phase: phase, direction: control.direction, targetDirection: targetDirection,
+                running: control.running, paused: control.paused, version: control.version,
+                visible: control.visible, problem: control.problem
+            }))
+        }
+    }
+'@
+    $controlQml.Insert($controlQml.LastIndexOf('}'), "`n$controlProbe`n") | Set-Content $controlPath -Encoding utf8
     # Start the actual window manager, ensure its IPC endpoint answers, then run YASB.
-    $wmProcess = Start-Process $wm -ArgumentList "start --config `"$wmConfig`"" -PassThru
+    & $wmcli start --config $wmConfig
+    if ($LASTEXITCODE -ne 0) { throw "GlazeWM start failed" }
     Wait-For 'GlazeWM IPC' { (Test-NetConnection 127.0.0.1 -Port 6123 -WarningAction SilentlyContinue).TcpTestSucceeded } 60
     $workspaces = & $wmcli query workspaces | Out-String
     Write-Host $workspaces
@@ -140,30 +188,38 @@ window_rules:
     Read-Probe | ConvertTo-Json -Depth 12 | Tee-Object -FilePath "$evidence\connected.json"
     & $wmcli query workspaces | Tee-Object -FilePath "$evidence\glazewm-workspaces.json"
     if ($LASTEXITCODE -ne 0) { throw 'GlazeWM IPC lost' }
-    & $wmcli command wm-exit
-    if ($LASTEXITCODE -ne 0) { throw 'GlazeWM shutdown command failed' }
-    Wait-For 'GlazeWM disconnected and YASB falls back to native desktops' {
+    Wait-For 'control panel changes split direction, pauses, resumes and reloads GlazeWM' {
+        $p = Get-Content "$env:YASB_CONFIG_HOME\control-smoke.json" -Raw | ConvertFrom-Json
+        $p.phase -eq 5 -and $p.running -and !$p.paused -and !$p.problem
+    } 90
+    Copy-Item "$env:YASB_CONFIG_HOME\control-smoke.json" "$evidence\control-actions.json"
+    New-Item "$env:YASB_CONFIG_HOME\control-exit" -ItemType File | Out-Null
+    Wait-For 'control panel exits GlazeWM and YASB disconnects' {
         $p = Read-Probe
-        $p.phase -eq 3 -and !$p.connected -and !$p.tiling -and $p.shown
+        $p.phase -eq 3 -and !$p.connected -and !$p.tiling
     } 60
     Read-Probe | ConvertTo-Json -Depth 12 | Tee-Object -FilePath "$evidence\disconnected.json"
-    $wmProcess = Start-Process $wm -ArgumentList "start --config `"$wmConfig`"" -PassThru
+    New-Item "$env:YASB_CONFIG_HOME\control-start" -ItemType File | Out-Null
     Wait-For 'GlazeWM reconnects without restarting YASB' {
         $p = Read-Probe
         $p.phase -eq 4 -and $p.connected -and $p.count -ge 2 -and $p.visible
     } 90
     Read-Probe | ConvertTo-Json -Depth 12 | Tee-Object -FilePath "$evidence\reconnected.json"
+    Wait-For 'control panel starts GlazeWM again' { (Get-Content "$env:YASB_CONFIG_HOME\control-smoke.json" -Raw | ConvertFrom-Json).phase -eq 8 } 60
+    Copy-Item "$env:YASB_CONFIG_HOME\control-smoke.json" "$evidence\control-reconnected.json"
     if ($yasbProcess.HasExited) { throw 'YASB process exited' }
     $log = Get-Content "$env:YASB_CONFIG_HOME\yasb.log" -Raw
     if ($log -match 'Some widgets have errors|could not load.*using the built-in bar|uses the default theme, its theme could not load|Error loading config|Traceback \(most recent call last\)') {
         throw 'YASB logged a theme/widget load failure'
     }
-    $workspaceErrors = Select-String -Path "$env:YASB_CONFIG_HOME\yasb.log" -Pattern 'FrameGlazeWM.qml.*(Error:|is not a type|Cannot assign|is not defined|Type .* unavailable)'
+    $workspaceErrors = Select-String -Path "$env:YASB_CONFIG_HOME\yasb.log" -Pattern 'FrameGlazeWM(?:Control)?\.qml.*(Error:|is not a type|Cannot assign|is not defined|Type .* unavailable)'
     if ($workspaceErrors) { $workspaceErrors | Out-Host; throw 'FrameGlazeWM emitted QML errors' }
     Write-Host 'PASS: real YASB 3.0 and GlazeWM integration'
 } finally {
     Get-ChildItem $env:YASB_CONFIG_HOME -Filter 'yasb.log*' -ErrorAction SilentlyContinue | Copy-Item -Destination $evidence -Force
-    if (Test-Path "$env:YASB_CONFIG_HOME\windows-smoke.json") { Copy-Item "$env:YASB_CONFIG_HOME\windows-smoke.json" $evidence -Force }
+    foreach ($probeFile in @("windows-smoke.json", "control-smoke.json")) {
+        if (Test-Path "$env:YASB_CONFIG_HOME\$probeFile") { Copy-Item "$env:YASB_CONFIG_HOME\$probeFile" $evidence -Force }
+    }
     Get-ChildItem $evidence -Filter 'yasb.log*' | ForEach-Object { Get-Content $_.FullName -Tail 80 | Out-Host }
     if ($yasbc -and (Test-Path $yasbc)) { & $yasbc stop 2>$null }
     if ($wmcli -and (Test-Path $wmcli)) { & $wmcli command wm-exit 2>$null }

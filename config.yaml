@@ -19,6 +19,7 @@ bars:
     reserve_space: true
     widgets:
       top:
+        - FrameGlazeWMControl
         - FrameGlazeWM
         - FrameTaskbar
       center:
