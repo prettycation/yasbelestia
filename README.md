@@ -27,6 +27,7 @@ This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) ke
   windows' icons. While GlazeWM is disconnected, Windows' virtual desktops can be shown instead.
   The control above the workspaces indicates the focused container's split direction and opens controls for
   start, exit, reload, pause, horizontal/vertical splits, floating, fullscreen and editing GlazeWM's keybindings.
+  Set `GLAZEWM_CONFIG_PATH` if you use a custom GlazeWM config path.
 - 📌 **App bar** – your favourite apps, then the other open ones, one icon per app with a dot for its windows, under
   the workspaces; right-click one, or the active window, for its details.
 - 🪟 **Active window** – icon and title, with a live thumbnail on hover.
@@ -45,7 +46,7 @@ This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) ke
   playlist, drawn on the screen over the bottom bar: angled slices, a grid, a wall or a honeycomb, with favourites, a
   search, colour filters, shuffling, YASB's transitions and [Wallhaven](https://wallhaven.cc)'s pictures.
 - 🎨 **Dynamic colours** – [matugen](https://github.com/InioX/matugen) turns the wallpaper into a Material You scheme
-  for the bar and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders), independently of GlazeWM. Enabled native GlazeWM borders can also follow the same palette.
+  for the bar and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders), independently of GlazeWM. Native GlazeWM border settings are not modified.
 - 🤖 **Claude usage** – your Claude plan limits on the dashboard, from Claude Code's sign-in.
 
 ## 📸 Screenshots
@@ -178,11 +179,6 @@ sets it to a picture of what it shows) and runs [matugen/apply.ps1](matugen/appl
 |---|---|
 | `yasb-theme.template` | `themes/matugen.qml` |
 | `tacky-colors.template` | the colour lines of `~\.config\tacky-borders\config.yaml` |
-
-GlazeWM native borders use the active and inactive colours from the same palette. Only existing, enabled,
-block-style `window_effects.*.border.color` settings in `~/.glzr/glazewm/config.yaml` are updated; disabled borders
-and other window effects are untouched. Set `GLAZEWM_CONFIG_PATH` for a custom config path. If GlazeWM is running,
-the theme requests a native config reload.
 
 Edit the templates, not their output. The scheme variant and dark/light mode are picked in the guide's settings and
 kept with the other settings. To colour more apps, add a `matugen/local.ps1`; `apply.ps1` runs it with matugen's
