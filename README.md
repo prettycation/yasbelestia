@@ -43,7 +43,7 @@ This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) ke
   playlist, drawn on the screen over the bottom bar: angled slices, a grid, a wall or a honeycomb, with favourites, a
   search, colour filters, shuffling, YASB's transitions and [Wallhaven](https://wallhaven.cc)'s pictures.
 - 🎨 **Dynamic colours** – [matugen](https://github.com/InioX/matugen) turns the wallpaper into a Material You scheme
-  for the bar and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders).
+  for the bar and, when installed, [tacky-borders](https://github.com/lukeyou05/tacky-borders), independently of GlazeWM.
 - 🤖 **Claude usage** – your Claude plan limits on the dashboard, from Claude Code's sign-in.
 
 ## 📸 Screenshots

@@ -1,0 +1,38 @@
+name: Windows compatibility
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  glazewm-yasb:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install and test real GlazeWM and YASB 3.0
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/test-windows.ps1
+      - name: Upload logs and runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-compatibility
+          path: ${{ runner.temp }}/yasbelestia-evidence
+          if-no-files-found: warn
+  border-colours:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install matugen
+        shell: pwsh
+        run: cargo install --locked matugen --version 4.2.0
+      - name: Check independent tacky-borders colour integration
+        shell: pwsh
+        run: .github/test-border-colours.ps1
