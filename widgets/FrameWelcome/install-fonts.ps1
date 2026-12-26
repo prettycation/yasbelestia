@@ -29,7 +29,19 @@ $added = @()
 foreach ($font in $fonts) {
     if ($installed -contains $font.Family) { continue }
     $download = Join-Path $env:TEMP $font.File
-    Invoke-WebRequest $font.Url -OutFile $download -UseBasicParsing
+    try {
+        Invoke-WebRequest $font.Url -OutFile $download -UseBasicParsing
+    } catch {
+        # The raw-content CDN occasionally returns 503. Ask GitHub's contents API for
+        # exactly the same pinned blob instead; its bytes must pass the same hash below.
+        $uri = [Uri]$font.Url
+        $parts = $uri.AbsolutePath.TrimStart('/').Split('/', 4)
+        $api = "https://api.github.com/repos/$($parts[0])/$($parts[1])/contents/$($parts[3])?ref=$($parts[2])"
+        Invoke-WebRequest $api -Headers @{
+            Accept = 'application/vnd.github.raw+json'
+            'User-Agent' = 'yasbelestia-font-installer'
+        } -OutFile $download -UseBasicParsing
+    }
     if ((Get-FileHash $download -Algorithm SHA256).Hash -ne $font.Hash) {
         Remove-Item $download
         throw "$($font.File) isn't the expected file"
