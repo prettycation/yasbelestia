@@ -18,7 +18,7 @@ A thin frame around your screen, panels that grow out of it, and colours taken f
 
 </div>
 
-This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) keeps GlazeWM as its only supported tiling window manager and removes the built-in launcher.
+This is a personal derivative of [yasbelestia](https://github.com/AshbornXS/yasbelestia), originally created by [AshbornXS](https://github.com/AshbornXS), and maintained by [prettycation](https://github.com/prettycation). It keeps GlazeWM as its only supported tiling window manager and removes the built-in launcher.
 
 ## ✨ Features
 
@@ -36,7 +36,7 @@ This personal fork of [yasbelestia](https://github.com/AshbornXS/yasbelestia) ke
 - 📊 **Dashboard** – hover the top edge for an overview, media with synced lyrics ([lrclib](https://lrclib.net)),
   performance graphs with your disks' space and health, and the weather.
 - 🎛️ **Right edge** – notification toasts, a volume/brightness OSD, a session menu and a utilities panel with a control
-  centre like Windows' quick settings (tiles and the battery), updates (Windows, winget, Scoop and the theme),
+  centre like Windows' quick settings (tiles and the battery), updates (WinGet, Scoop and the theme, with a scrollable list),
   power mode and a Pomodoro timer.
 - 📅 **Agenda** – the clock's calendar keeps your events, with times, repeats, reminders and colours, shows Google's or
   any calendar from its iCal link, imports and exports `.ics` files, and puts a dot on the clock before an event.
@@ -217,6 +217,7 @@ Each widget's options are the properties at the top of its QML file.
 
 ## 💜 Credits
 
+- [AshbornXS](https://github.com/AshbornXS), the original author of [yasbelestia](https://github.com/AshbornXS/yasbelestia) (MIT).
 - [Caelestia](https://github.com/caelestia-dots/shell), the design this follows
 - [YASB](https://github.com/amnweb/yasb) by amnweb: `FrameMenu.qml` is based on its bar menu, and from its
   [addons](https://github.com/amnweb/yasb-addons), `HistoryGraph.qml` comes from hwmonitor, `PomodoroTimer.qml` from
@@ -234,4 +235,4 @@ Each widget's options are the properties at the top of its QML file.
 
 ## 📄 License
 
-Distributed under the MIT License. See [LICENSE](LICENSE) for the full text.
+Distributed under the MIT License. The original copyright notice (Copyright (c) 2026 AshbornXS) and license are retained in [LICENSE](LICENSE).

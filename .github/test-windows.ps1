@@ -178,18 +178,46 @@ window_rules:
     $controlQml.Insert($controlQml.LastIndexOf('}'), "`n$controlProbe`n") | Set-Content $controlPath -Encoding utf8
     $utilitiesPath = Join-Path $env:YASB_CONFIG_HOME 'widgets\FrameUtilities\FrameUtilities.qml'
     $utilitiesQml = Get-Content $utilitiesPath -Raw
+    # Only the test copy gets a fixed long update model, after the other runtime checks finish.
+    $utilitiesQml = $utilitiesQml.Replace(
+        'readonly property var packageUpdates: inventory ? updates.updates.filter(update => managedUpdate(update)) : []',
+        'readonly property var packageUpdates: scrollTest ? Array.from({length: 12}, (_, i) => ({source: "winget", id: "Test.Package" + i, name: "Test package " + (i + 1), installedVersion: "1", availableVersion: "2"})) : (inventory ? updates.updates.filter(update => managedUpdate(update)) : [])')
     $utilitiesProbe = @'
+    property bool scrollTest: false
     Timer {
         interval: 500
         running: true
         repeat: true
-        onTriggered: FileStore.write("updates-smoke.json", JSON.stringify({
-            windowsDisabled: !updates.windowsUpdate,
-            dataPath: ThemeSettings.dataFolder.file("settings.json"),
-            inventoryReady: !!utilities.inventory,
-            inventoryError: inventoryCheck.error,
-            scriptPath: utilities.updateScript
-        }))
+        property bool scrolled: false
+        onTriggered: {
+            FileStore.write("updates-smoke.json", JSON.stringify({
+                windowsDisabled: !updates.windowsUpdate,
+                dataPath: ThemeSettings.dataFolder.file("settings.json"),
+                inventoryReady: !!utilities.inventory,
+                inventoryError: inventoryCheck.error,
+                scriptPath: utilities.updateScript
+            }))
+            if (!FileStore.exists("updates-scroll-start"))
+                return
+            if (!utilities.scrollTest) {
+                utilities.scrollTest = true
+                updatesColumn.open = true
+                drawer.open(true)
+                return
+            }
+            if (!scrolled && packageRepeater.count === 12 && updateList.contentHeight > updateList.height
+                    && updateList.height > 0) {
+                updateList.flick(0, -3000)
+                scrolled = true
+            }
+            const last = packageRepeater.itemAt(packageRepeater.count - 1)
+            const lastBottom = last ? last.mapToItem(updateList, 0, last.height).y : -1
+            FileStore.write("updates-scroll.json", JSON.stringify({
+                count: packageRepeater.count, height: updateList.height, contentHeight: updateList.contentHeight,
+                contentY: updateList.contentY, lastBottom: lastBottom, moving: updateList.moving,
+                scrollbarSize: updateScrollbar.size, allVisible: updateAllButton.visible, allLabel: allLabel.text
+            }))
+        }
     }
 '@
     $utilitiesQml.Insert($utilitiesQml.LastIndexOf('}'), "`n$utilitiesProbe`n") | Set-Content $utilitiesPath -Encoding utf8
@@ -238,17 +266,25 @@ window_rules:
             $p.dataPath -match 'ashbornxs\.yasbelestia[\\/]FrameWelcome[\\/]settings\.json$' -and (Test-Path $p.scriptPath)
     } 90
     Copy-Item "$env:YASB_CONFIG_HOME\updates-smoke.json" "$evidence\updates-smoke.json"
+    New-Item "$env:YASB_CONFIG_HOME\updates-scroll-start" -ItemType File | Out-Null
+    Wait-For 'all twelve updates are reachable by scrolling while Update all remains visible' {
+        $p = Get-Content "$env:YASB_CONFIG_HOME\updates-scroll.json" -Raw | ConvertFrom-Json
+        $p.count -eq 12 -and $p.height -gt 0 -and $p.contentHeight -gt $p.height -and
+            $p.scrollbarSize -lt 1 -and $p.contentY -gt 0 -and !$p.moving -and
+            $p.lastBottom -le ($p.height + 2) -and $p.lastBottom -gt 0 -and $p.allVisible -and $p.allLabel -match '12'
+    } 60
+    Copy-Item "$env:YASB_CONFIG_HOME\updates-scroll.json" "$evidence\updates-scroll.json"
     if ($yasbProcess.HasExited) { throw 'YASB process exited' }
     $log = Get-Content "$env:YASB_CONFIG_HOME\yasb.log" -Raw
     if ($log -match 'Some widgets have errors|could not load.*using the built-in bar|uses the default theme, its theme could not load|Error loading config|Traceback \(most recent call last\)') {
         throw 'YASB logged a theme/widget load failure'
     }
-    $workspaceErrors = Select-String -Path "$env:YASB_CONFIG_HOME\yasb.log" -Pattern 'FrameGlazeWM(?:Control)?\.qml.*(Error:|is not a type|Cannot assign|is not defined|Type .* unavailable)'
+    $workspaceErrors = Select-String -Path "$env:YASB_CONFIG_HOME\yasb.log" -Pattern '(?:FrameGlazeWM(?:Control)?|FrameUtilities)\.qml.*(Error:|is not a type|Cannot assign|is not defined|Type .* unavailable)'
     if ($workspaceErrors) { $workspaceErrors | Out-Host; throw 'FrameGlazeWM emitted QML errors' }
     Write-Host 'PASS: real YASB 3.0 and GlazeWM integration'
 } finally {
     Get-ChildItem $env:YASB_CONFIG_HOME -Filter 'yasb.log*' -ErrorAction SilentlyContinue | Copy-Item -Destination $evidence -Force
-    foreach ($probeFile in @("windows-smoke.json", "control-smoke.json", "updates-smoke.json")) {
+    foreach ($probeFile in @("windows-smoke.json", "control-smoke.json", "updates-smoke.json", "updates-scroll.json")) {
         if (Test-Path "$env:YASB_CONFIG_HOME\$probeFile") { Copy-Item "$env:YASB_CONFIG_HOME\$probeFile" $evidence -Force }
     }
     Get-ChildItem $evidence -Filter 'yasb.log*' | ForEach-Object { Get-Content $_.FullName -Tail 80 | Out-Host }

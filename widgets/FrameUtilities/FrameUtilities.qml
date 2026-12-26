@@ -608,13 +608,17 @@ Item {
                 ColumnLayout {
                     id: updatesColumn
 
-                    readonly property int shownMax: 4
+                    readonly property int listMaxHeight: 180
                     readonly property bool busy: updates.checking || inventoryCheck.running || themeCheck.running || packageInstaller.running
                     // Everything waiting, including the fork's theme update
                     readonly property int waiting: utilities.packageUpdates.length + (utilities.themeUpdate ? 1 : 0)
                     // Closed by default: the header's count, and its arrow opens the list
                     property bool open: false
                     readonly property bool listed: open && waiting > 0
+                    onListedChanged: {
+                        if (!listed && updateList)
+                            updateList.contentY = 0
+                    }
 
                     anchors.fill: parent
                     anchors.margins: 14
@@ -685,46 +689,67 @@ Item {
                         }
                     }
 
-                    UpdateRow {
-                        visible: updatesColumn.listed && utilities.themeUpdate
-                        glyph: "palette"
-                        name: "yasbelestia"
-                        detail: qsTr("Replaces the config folder after a backup; YASB restarts")
-                        action: qsTr("Update")
-                        onInstall: themeUpdater.start()
-                    }
+                    // Keep the header and bulk action fixed; all waiting updates can be reached by scrolling.
+                    Flickable {
+                        id: updateList
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Math.min(contentHeight, updatesColumn.listMaxHeight)
+                        visible: updatesColumn.listed
+                        contentWidth: width
+                        contentHeight: updateRows.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+                        flickableDirection: Flickable.VerticalFlick
+                        QQC.ScrollBar.vertical: QQC.ScrollBar {
+                            id: updateScrollbar
+                            policy: QQC.ScrollBar.AsNeeded
+                            width: 8
+                        }
 
-                    Repeater {
-                        model: updatesColumn.listed ? utilities.packageUpdates.slice(0, updatesColumn.shownMax) : []
+                        ColumnLayout {
+                            id: updateRows
+                            // Keep room for the scrollbar even when the content fits, avoiding width changes.
+                            width: Math.max(0, updateList.width - 10)
+                            spacing: 10
 
-                        delegate: UpdateRow {
-                            required property var modelData
+                            UpdateRow {
+                                visible: utilities.themeUpdate
+                                glyph: "palette"
+                                name: "yasbelestia"
+                                detail: qsTr("Replaces the config folder after a backup; YASB restarts")
+                                action: qsTr("Update")
+                                onInstall: themeUpdater.start()
+                            }
 
-                            glyph: modelData.source === "scoop" ? "inventory_2" : "deployed_code"
-                            name: modelData.name
-                            detail: `${modelData.installedVersion} → ${modelData.availableVersion}`
-                                + (modelData.source === "scoop" && utilities.inventory?.scoop.some(app =>
-                                    app.id.toLowerCase() === modelData.id.toLowerCase() && app.admin) ? qsTr(" · sudo") : "")
-                            skippable: true
-                            onInstall: utilities.installPackages([modelData])
-                            onSkip: updates.skip(modelData.source, modelData.id)
+                            Repeater {
+                                id: packageRepeater
+                                model: updatesColumn.listed ? utilities.packageUpdates : []
+
+                                delegate: UpdateRow {
+                                    required property var modelData
+
+                                    glyph: modelData.source === "scoop" ? "inventory_2" : "deployed_code"
+                                    name: modelData.name
+                                    detail: `${modelData.installedVersion} → ${modelData.availableVersion}`
+                                        + (modelData.source === "scoop" && utilities.inventory?.scoop.some(app =>
+                                            app.id.toLowerCase() === modelData.id.toLowerCase() && app.admin) ? qsTr(" · sudo") : "")
+                                    skippable: true
+                                    onInstall: utilities.installPackages([modelData])
+                                    onSkip: updates.skip(modelData.source, modelData.id)
+                                }
+                            }
                         }
                     }
 
-                    // The rest, and a button that installs the managed packages in a single terminal
+                    // Install the managed packages in a single terminal; always visible below the list.
                     RowLayout {
                         Layout.fillWidth: true
                         visible: updatesColumn.listed && utilities.packageUpdates.length > 1
                         spacing: 8
 
-                        Label {
-                            Layout.fillWidth: true
-                            text: utilities.packageUpdates.length > updatesColumn.shownMax
-                                ? qsTr("and %1 more").arg(utilities.packageUpdates.length - updatesColumn.shownMax) : ""
-                            color: utilities.secondaryColor
-                            font.pixelSize: 11
-                        }
+                        Item { Layout.fillWidth: true }
                         Rectangle {
+                            id: updateAllButton
                             implicitWidth: allLabel.implicitWidth + 20
                             implicitHeight: 26
                             radius: 13
