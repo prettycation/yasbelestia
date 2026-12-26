@@ -32,5 +32,6 @@ $env:PATH = "$(Join-Path $env:SCOOP 'shims');$env:PATH"
 if ($LASTEXITCODE -ne 0) { throw 'Scoop installation failed' }
 $apps = @(Get-ScoopApps)
 $app = $apps | Where-Object id -eq '7zip'
+$apps | ConvertTo-Json -Depth 6 | Write-Host
 if (!$app -or !$app.known -or $app.admin -or $app.bucket -ne 'main') { throw 'Real Scoop installation/bucket was not resolved correctly' }
 Write-Host 'PASS: real Scoop installed manifest and bucket manifest'

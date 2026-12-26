@@ -68,8 +68,12 @@ try {
     & $wmcli --version
     # Copy the real theme, not a minimal stand-in.
     Copy-Item config.yaml, manifest.json, changelog.json, layouts, matugen, themes, widgets -Destination $env:YASB_CONFIG_HOME -Recurse -Force
-    & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:YASB_CONFIG_HOME\widgets\FrameWelcome\install-fonts.ps1"
-    if ($LASTEXITCODE -ne 0) { throw 'Font setup failed' }
+    for ($attempt = 1; $attempt -le 3; $attempt++) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:YASB_CONFIG_HOME\widgets\FrameWelcome\install-fonts.ps1"
+        if ($LASTEXITCODE -eq 0) { break }
+        if ($attempt -eq 3) { throw 'Font setup failed after three attempts' }
+        Start-Sleep -Seconds (5 * $attempt)
+    }
     $settingsDir = Join-Path $env:LOCALAPPDATA 'YASB\data\ashbornxs.yasbelestia\FrameWelcome'
     New-Item -ItemType Directory -Force $settingsDir | Out-Null
     @{ seenVersion = 4; hideTaskbar = $false; virtualDesktops = $true; workspaceIcons = $true } | ConvertTo-Json | Set-Content "$settingsDir\settings.json" -Encoding utf8

@@ -18,9 +18,9 @@ function Scoop-Roots {
     $fromShim = if ($shim -and $shim.Source -and (Split-Path (Split-Path $shim.Source) -Leaf) -eq 'shims') {
         Split-Path (Split-Path $shim.Source)
     }
-    $userRoot = @($config.root_path, $env:SCOOP, $fromShim, (Join-Path $HOME 'scoop')) |
+    $userRoot = @($env:SCOOP, $config.root_path, $fromShim, (Join-Path $HOME 'scoop')) |
         Where-Object { $_ } | Select-Object -First 1
-    $globalRoot = @($config.global_path, $env:SCOOP_GLOBAL, (Join-Path $env:ProgramData 'scoop')) |
+    $globalRoot = @($env:SCOOP_GLOBAL, $config.global_path, (Join-Path $env:ProgramData 'scoop')) |
         Where-Object { $_ } | Select-Object -First 1
     @(@{root=$userRoot; global=$false}, @{root=$globalRoot; global=$true})
 }
@@ -37,8 +37,19 @@ function Get-ScoopApps {
         $appsPath = Join-Path $scope.root 'apps'
         if (!(Test-Path -LiteralPath $appsPath)) { continue }
         foreach ($app in Get-ChildItem -LiteralPath $appsPath -Directory) {
-            $installed = Read-Json (Join-Path $app.FullName 'current/install.json')
-            $manifest = Read-Json (Join-Path $app.FullName 'current/manifest.json')
+            $current = Join-Path $app.FullName 'current'
+            if (!(Test-Path -LiteralPath $current) -and (Get-Command scoop -ErrorAction SilentlyContinue)) {
+                # Scoop's no_junction configuration uses the actual version directory.
+                $prefix = & scoop prefix $app.Name 2>$null | Select-Object -Last 1
+                if ($prefix -and ([string]$prefix).StartsWith($app.FullName + '\', [StringComparison]::OrdinalIgnoreCase)) {
+                    $current = [string]$prefix
+                }
+            }
+            # Current Scoop releases use the scoop- prefixed names; older installations do not.
+            $installed = Read-Json (Join-Path $current 'scoop-install.json')
+            if (!$installed) { $installed = Read-Json (Join-Path $current 'install.json') }
+            $manifest = Read-Json (Join-Path $current 'scoop-manifest.json')
+            if (!$manifest) { $manifest = Read-Json (Join-Path $current 'manifest.json') }
             if (!$installed -or !$manifest -or $app.Name -eq 'scoop') { continue }
             $bucket = [string]$installed.bucket
             $latest = $null

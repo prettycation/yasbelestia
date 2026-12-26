@@ -25,6 +25,9 @@ Add-Fixture 'oldadmin' 'abyss' $true $false
 Add-Fixture 'nonportable' 'noportable' $false $false
 Add-Fixture 'globalapp' 'main' $false $false $true
 Add-Fixture 'heldapp' 'main' $false $false $false $true
+# Modern Scoop metadata names must also work.
+Rename-Item (Join-Path $env:SCOOP 'apps/publisher.adminapp/current/install.json') 'scoop-install.json'
+Rename-Item (Join-Path $env:SCOOP 'apps/publisher.adminapp/current/manifest.json') 'scoop-manifest.json'
 $apps = @(Get-ScoopApps)
 Assert ($apps.Count -eq 6) 'all installed Scoop apps, including those held and not outdated'
 foreach ($id in 'publisher.adminapp','oldadmin','nonportable','globalapp') {
