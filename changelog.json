@@ -1,5 +1,13 @@
 [
   {
+    "version": 5,
+    "date": "2026-12-26",
+    "changes": [
+      "GlazeWM-only controls, independent tacky-borders colours, and no launcher.",
+      "Scoop and confirmed WinGet updates with Scoop priority, per-package elevation and fork-specific theme updates."
+    ]
+  },
+  {
     "version": 4,
     "date": "2026-12-20",
     "changes": [

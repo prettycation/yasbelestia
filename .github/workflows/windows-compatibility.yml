@@ -36,3 +36,14 @@ jobs:
       - name: Check independent tacky-borders colour integration
         shell: pwsh
         run: .github/test-border-colours.ps1
+  package-updates:
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test update ownership, elevation, and theme routing on Windows
+        shell: powershell
+        run: .github/test-updates.ps1
+      - name: Validate real WinGet and Scoop installations
+        shell: pwsh
+        run: .github/test-package-managers.ps1

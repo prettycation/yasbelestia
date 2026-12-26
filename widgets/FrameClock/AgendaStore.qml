@@ -2,6 +2,7 @@
 pragma Singleton
 
 // Events and calendars shared by every bar, kept in the widget's DataFolder
+import "../../layouts"
 import QtQuick
 import Yasb
 import Yasb.Common
@@ -10,7 +11,7 @@ import "agenda.js" as Cal
 QtObject {
     id: store
 
-    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property ThemeDataFolder dataFolder: ThemeDataFolder { widget: "FrameClock" }
     readonly property TimeZones zones: TimeZones {}
 
     property int revision: 0

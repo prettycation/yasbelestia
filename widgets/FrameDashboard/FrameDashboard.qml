@@ -479,8 +479,9 @@ Item {
     }
 
     // Where the theme keeps the files it fetches: %LOCALAPPDATA%\YASB\data, in this widget's folder
-    DataFolder {
+    ThemeDataFolder {
         id: dataFolder
+        widget: "FrameDashboard"
     }
 
     Process {

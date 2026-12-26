@@ -1,5 +1,6 @@
 pragma Singleton
 
+import "../../layouts"
 import QtQuick
 import Yasb
 import Yasb.Common
@@ -12,7 +13,7 @@ QtObject {
 
     // "pt_BR" is BR
     readonly property string country: (Qt.locale().name.split("_")[1] ?? "").toUpperCase()
-    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property ThemeDataFolder dataFolder: ThemeDataFolder { widget: "FrameWelcome" }
     readonly property string file: dataFolder.file("holidays.json")
     // Each holiday's name by its date, "yyyy-MM-dd", for the years read
     property var names: ({})

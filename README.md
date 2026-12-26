@@ -93,7 +93,10 @@ yasbc addons install https://github.com/prettycation/yasbelestia
 
 It replaces your config folder, which YASB first saves as a ZIP file in `~\.config\yasb-backups`, and restarts YASB.
 YASB warns first, as the theme isn't in YASB's reviewed addons. The bars appear on the main screen, and the welcome
-guide opens. Update it from the utilities panel, or with `yasbc addons update ashbornxs.yasbelestia`.
+guide opens. The fork uses its own addon ID, `prettycation.yasbelestia`, but keeps the existing
+yasbelestia data directory so settings, notes, wallpapers, and the agenda survive the change.
+Update from the utilities panel (checks this repository's default branch and asks before backing up
+and replacing the config), or, if installed with the CLI, run `yasbc addons update prettycation.yasbelestia`.
 
 Or with git, after backing up `~\.config\yasb`:
 
@@ -101,6 +104,22 @@ Or with git, after backing up `~\.config\yasb`:
 git clone https://github.com/prettycation/yasbelestia "$env:USERPROFILE\.config\yasb"
 yasbc reload
 ```
+
+For a Git checkout, use `git pull` instead of the panel's theme installer if you want to retain the checkout.
+
+### Package updates
+
+The utilities panel uses YASB's Scoop and WinGet version checks every four hours, with Windows Update disabled.
+WinGet entries must have matching package ID and installed version in its local installation tracking catalog;
+catalog-less or version-mismatched entries are excluded. Scoop takes priority when its installed package
+ID, suffix, or shortcut name matches WinGet's ID or display name, including held or up-to-date Scoop apps.
+WinGet's private tracking schema may change; an unreadable catalog fails closed.
+This cannot distinguish a manual install later explicitly upgraded through WinGet from an original WinGet install.
+
+Scoop updates use the installed bucket's current manifest and installed manifest to check `admin`,
+and always use `sudo scoop update` for the `noportable` bucket or global applications (with `--global`).
+Other Scoop applications use ordinary `scoop update`. Ambiguous or unresolved manifests and missing
+`sudo` are skipped, not silently updated without elevation. Update all uses the filtered list in one terminal.
 
 ## 👋 First start
 

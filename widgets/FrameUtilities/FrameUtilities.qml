@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Yasb
 import Yasb.Bar
+import Yasb.Common
 import Yasb.Themes
 import "../../layouts"
 import "../FrameWelcome"
@@ -119,29 +120,93 @@ Item {
         command: ["explorer.exe", "ms-settings:"]
     }
 
-    // Updates from Windows Update, winget and Scoop, each source checked on its own interval
-    AvailableUpdates {
-        id: updates
+    // YASB discovers available versions; the local inventory establishes ownership and Scoop elevation.
+    readonly property string updateScript: FileStore.resolve(Qt.resolvedUrl("updates.ps1").toString())
+    readonly property var scriptCommand: ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", updateScript]
+    readonly property var inventory: inventoryCheck.error || inventoryCheck.exitCode !== 0 || inventoryCheck.running ? null : inventoryCheck.data
+    readonly property var packageUpdates: inventory ? updates.updates.filter(update => managedUpdate(update)) : []
+    property real lastInventoryCheck: 0
+
+    function nameKey(value: string): string {
+        return value.toLowerCase().replace(/[^a-z0-9\u0080-\uffff]/g, "")
     }
 
-    // The theme's own updates, from the addons repository through yasbc. The theme is a config addon, so updating it
-    // replaces the config folder: yasbc asks first in its terminal and backs the folder up, and YASB restarts after
-    readonly property string themeId: "ashbornxs.yasbelestia"
-    readonly property bool themeUpdate: themeCheck.output.indexOf(themeId) >= 0
+    function managedUpdate(update: var): bool {
+        if (!inventory)
+            return false
+        if (update.source === "scoop")
+            return inventory.scoop.filter(app => app.id.toLowerCase() === update.id.toLowerCase()).length === 1
+                && inventory.scoop.some(app => app.id.toLowerCase() === update.id.toLowerCase() && app.known && !app.held)
+        if (update.source !== "winget" || inventory.trackingError)
+            return false
+        if (!inventory.tracked.some(app => app.id.toLowerCase() === update.id.toLowerCase()
+                && app.version === update.installedVersion))
+            return false
+        const keys = [update.id, update.id.split(".").pop(), update.name].map(nameKey)
+        return !inventory.scoop.some(app => app.aliases.some(alias => {
+            const key = nameKey(alias)
+            return key !== "" && keys.includes(key)
+        }))
+    }
+
+    function installPackages(packages: var) {
+        if (packageInstaller.running || inventoryCheck.running || updates.checking || !inventory)
+            return
+        // ASCII-escaped JSON keeps the argument independent of the console code page.
+        const json = JSON.stringify(packages).replace(/[^\x00-\x7f]/g,
+            char => "\\u" + char.charCodeAt(0).toString(16).padStart(4, "0"))
+        packageInstaller.selection = Qt.btoa(json)
+        packageInstaller.run()
+    }
+
+    AvailableUpdates {
+        id: updates
+        windowsUpdate: false
+        onUpdatesChanged: {
+            if (!checking && checked.getTime() > utilities.lastInventoryCheck) {
+                utilities.lastInventoryCheck = checked.getTime()
+                inventoryCheck.run()
+            }
+        }
+    }
 
     Process {
-        id: themeCheck
-
-        command: ["yasbc", "addons", "update"]
-        interval: 21600000
+        id: inventoryCheck
+        command: [...utilities.scriptCommand, "-Mode", "Inventory"]
+        format: "json"
+        interval: 14400000
         timeout: 120000
     }
 
-    // A terminal of its own, which outlives YASB while yasbc stops it to replace the files
+    Process {
+        id: packageInstaller
+        property string selection: ""
+        command: [...utilities.scriptCommand, "-Mode", "Install", "-Packages", selection]
+        onFinished: {
+            updates.check("")
+            inventoryCheck.run()
+        }
+        onFailed: {
+            updates.check("")
+            inventoryCheck.run()
+        }
+    }
+
+    // Only the fork's default branch can advertise a theme update.
+    readonly property bool themeUpdate: !themeCheck.error && themeCheck.exitCode === 0 && themeCheck.data?.available === true
+
+    Process {
+        id: themeCheck
+        command: [...utilities.scriptCommand, "-Mode", "Theme"]
+        format: "json"
+        interval: 21600000
+        timeout: 45000
+    }
+
+    // The external repository installer confirms, backs up the config, and restarts YASB.
     Process {
         id: themeUpdater
-
-        command: ["cmd.exe", "/k", "yasbc addons update " + utilities.themeId]
+        command: ["cmd.exe", "/k", "yasbc addons install https://github.com/prettycation/yasbelestia"]
     }
 
     // Windows' Snipping Tool, in its capture overlay, as Win+Shift+S
@@ -533,7 +598,7 @@ Item {
                 }
             }
 
-            // Updates: the theme's, and Windows Update's, winget's and Scoop's, each to install or skip
+            // Updates: the fork's, and confirmed WinGet and Scoop packages, each to install or skip
             Rectangle {
                 Layout.fillWidth: true
                 implicitHeight: updatesColumn.implicitHeight + 28
@@ -544,9 +609,9 @@ Item {
                     id: updatesColumn
 
                     readonly property int shownMax: 4
-                    readonly property bool busy: updates.checking || themeCheck.running
-                    // Everything waiting, the theme's update and a pending restart included
-                    readonly property int waiting: updates.count + (utilities.themeUpdate ? 1 : 0) + (updates.restartRequired ? 1 : 0)
+                    readonly property bool busy: updates.checking || inventoryCheck.running || themeCheck.running || packageInstaller.running
+                    // Everything waiting, including the fork's theme update
+                    readonly property int waiting: utilities.packageUpdates.length + (utilities.themeUpdate ? 1 : 0)
                     // Closed by default: the header's count, and its arrow opens the list
                     property bool open: false
                     readonly property bool listed: open && waiting > 0
@@ -568,6 +633,8 @@ Item {
                             Layout.fillWidth: true
                             text: updatesColumn.busy ? qsTr("Checking…")
                                 : updatesColumn.waiting > 0 ? qsTr("%1 waiting").arg(updatesColumn.waiting)
+                                : inventoryCheck.error || inventoryCheck.exitCode !== 0 || utilities.inventory?.trackingError ? qsTr("Package ownership unavailable")
+                                : themeCheck.error || themeCheck.exitCode !== 0 ? qsTr("Theme check failed")
                                 : updates.checked.getTime() > 0
                                     ? qsTr("Up to date · %1").arg(Qt.formatTime(updates.checked, Locale.ShortFormat))
                                     : qsTr("Not checked yet")
@@ -611,6 +678,7 @@ Item {
                                 enabled: !updatesColumn.busy
                                 onTapped: {
                                     updates.check("")
+                                    inventoryCheck.run()
                                     themeCheck.run()
                                 }
                             }
@@ -626,43 +694,33 @@ Item {
                         onInstall: themeUpdater.start()
                     }
 
-                    UpdateRow {
-                        visible: updatesColumn.listed && updates.restartRequired
-                        glyph: "restart_alt"
-                        name: qsTr("Restart to finish installing")
-                        detail: qsTr("Windows Update")
-                        action: qsTr("Open")
-                        onInstall: updates.install("windows", [])
-                    }
-
                     Repeater {
-                        model: updatesColumn.listed ? updates.updates.slice(0, updatesColumn.shownMax) : []
+                        model: updatesColumn.listed ? utilities.packageUpdates.slice(0, updatesColumn.shownMax) : []
 
                         delegate: UpdateRow {
                             required property var modelData
 
-                            glyph: modelData.source === "windows" ? "window"
-                                : modelData.source === "scoop" ? "inventory_2" : "deployed_code"
+                            glyph: modelData.source === "scoop" ? "inventory_2" : "deployed_code"
                             name: modelData.name
-                            detail: modelData.source === "windows"
-                                ? [modelData.category, modelData.kb, modelData.downloaded ? qsTr("downloaded") : ""].filter(part => part).join(" · ")
-                                : `${modelData.installedVersion} → ${modelData.availableVersion}`
+                            detail: `${modelData.installedVersion} → ${modelData.availableVersion}`
+                                + (modelData.source === "scoop" && utilities.inventory?.scoop.some(app =>
+                                    app.id.toLowerCase() === modelData.id.toLowerCase() && app.admin) ? qsTr(" · sudo") : "")
                             skippable: true
-                            onInstall: updates.install(modelData.source, [modelData.id])
+                            onInstall: utilities.installPackages([modelData])
                             onSkip: updates.skip(modelData.source, modelData.id)
                         }
                     }
 
-                    // The rest, and a button that installs everything, a terminal for each package manager
+                    // The rest, and a button that installs the managed packages in a single terminal
                     RowLayout {
                         Layout.fillWidth: true
-                        visible: updatesColumn.listed && updates.count > 1
+                        visible: updatesColumn.listed && utilities.packageUpdates.length > 1
                         spacing: 8
 
                         Label {
                             Layout.fillWidth: true
-                            text: updates.count > updatesColumn.shownMax
-                                ? qsTr("and %1 more").arg(updates.count - updatesColumn.shownMax) : ""
+                            text: utilities.packageUpdates.length > updatesColumn.shownMax
+                                ? qsTr("and %1 more").arg(utilities.packageUpdates.length - updatesColumn.shownMax) : ""
                             color: utilities.secondaryColor
                             font.pixelSize: 11
                         }
@@ -678,7 +736,7 @@ Item {
                                 id: allLabel
 
                                 anchors.centerIn: parent
-                                text: qsTr("Update all (%1)").arg(updates.count)
+                                text: qsTr("Update all (%1)").arg(utilities.packageUpdates.length)
                                 font.pixelSize: 11
                                 font.weight: 600
                             }
@@ -688,13 +746,8 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                             }
                             TapHandler {
-                                onTapped: {
-                                    for (const source of updates.sources) {
-                                        if (source.count > 0)
-                                            updates.install(source.id, updates.updates
-                                                .filter(update => update.source === source.id).map(update => update.id))
-                                    }
-                                }
+                                enabled: !updatesColumn.busy
+                                onTapped: utilities.installPackages(utilities.packageUpdates)
                             }
                         }
                     }

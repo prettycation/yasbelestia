@@ -1,8 +1,8 @@
 {
-  "id": "ashbornxs.yasbelestia",
+  "id": "prettycation.yasbelestia",
   "type": "config",
   "title": "yasbelestia",
   "description": "A Caelestia-style frame for Windows, with panels that grow out of it and colours from your wallpaper",
-  "version": 4,
-  "released": "2026-12-20"
+  "version": 5,
+  "released": "2026-12-26"
 }

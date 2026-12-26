@@ -2,6 +2,7 @@ pragma Singleton
 // From the amnweb.pomodoro addon, version 4 (MIT, github.com/amnweb/yasb-addons), unchanged: FrameUtilities attaches to it
 // with its settings and shows it in a card
 
+import "../../layouts"
 import QtQuick
 import Yasb
 import Yasb.Common
@@ -34,7 +35,7 @@ QtObject {
     signal ended(string phase, string next)
 
     // The state, saved with FileStore in the data folder so it carries on through restarts and addon updates
-    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property ThemeDataFolder dataFolder: ThemeDataFolder { widget: "FrameUtilities" }
     readonly property string file: dataFolder.file("state.json")
 
     component State: QtObject {

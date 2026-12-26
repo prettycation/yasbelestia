@@ -172,6 +172,23 @@ window_rules:
     }
 '@
     $controlQml.Insert($controlQml.LastIndexOf('}'), "`n$controlProbe`n") | Set-Content $controlPath -Encoding utf8
+    $utilitiesPath = Join-Path $env:YASB_CONFIG_HOME 'widgets\FrameUtilities\FrameUtilities.qml'
+    $utilitiesQml = Get-Content $utilitiesPath -Raw
+    $utilitiesProbe = @'
+    Timer {
+        interval: 500
+        running: true
+        repeat: true
+        onTriggered: FileStore.write("updates-smoke.json", JSON.stringify({
+            windowsDisabled: !updates.windowsUpdate,
+            dataPath: ThemeSettings.dataFolder.file("settings.json"),
+            inventoryReady: !!utilities.inventory,
+            inventoryError: inventoryCheck.error,
+            scriptPath: utilities.updateScript
+        }))
+    }
+'@
+    $utilitiesQml.Insert($utilitiesQml.LastIndexOf('}'), "`n$utilitiesProbe`n") | Set-Content $utilitiesPath -Encoding utf8
     # Start the actual window manager, ensure its IPC endpoint answers, then run YASB.
     & $wmcli start --config $wmConfig
     if ($LASTEXITCODE -ne 0) { throw "GlazeWM start failed" }
@@ -211,6 +228,12 @@ window_rules:
     Read-Probe | ConvertTo-Json -Depth 12 | Tee-Object -FilePath "$evidence\reconnected.json"
     Wait-For 'control panel starts GlazeWM again' { (Get-Content "$env:YASB_CONFIG_HOME\control-smoke.json" -Raw | ConvertFrom-Json).phase -eq 8 } 60
     Copy-Item "$env:YASB_CONFIG_HOME\control-smoke.json" "$evidence\control-reconnected.json"
+    Wait-For 'update panel loads, disables Windows Update, and preserves the data namespace' {
+        $p = Get-Content "$env:YASB_CONFIG_HOME\updates-smoke.json" -Raw | ConvertFrom-Json
+        $p.windowsDisabled -and $p.inventoryReady -and !$p.inventoryError -and
+            $p.dataPath -match 'ashbornxs\.yasbelestia[\\/]FrameWelcome[\\/]settings\.json$' -and (Test-Path $p.scriptPath)
+    } 90
+    Copy-Item "$env:YASB_CONFIG_HOME\updates-smoke.json" "$evidence\updates-smoke.json"
     if ($yasbProcess.HasExited) { throw 'YASB process exited' }
     $log = Get-Content "$env:YASB_CONFIG_HOME\yasb.log" -Raw
     if ($log -match 'Some widgets have errors|could not load.*using the built-in bar|uses the default theme, its theme could not load|Error loading config|Traceback \(most recent call last\)') {
@@ -221,7 +244,7 @@ window_rules:
     Write-Host 'PASS: real YASB 3.0 and GlazeWM integration'
 } finally {
     Get-ChildItem $env:YASB_CONFIG_HOME -Filter 'yasb.log*' -ErrorAction SilentlyContinue | Copy-Item -Destination $evidence -Force
-    foreach ($probeFile in @("windows-smoke.json", "control-smoke.json")) {
+    foreach ($probeFile in @("windows-smoke.json", "control-smoke.json", "updates-smoke.json")) {
         if (Test-Path "$env:YASB_CONFIG_HOME\$probeFile") { Copy-Item "$env:YASB_CONFIG_HOME\$probeFile" $evidence -Force }
     }
     Get-ChildItem $evidence -Filter 'yasb.log*' | ForEach-Object { Get-Content $_.FullName -Tail 80 | Out-Host }

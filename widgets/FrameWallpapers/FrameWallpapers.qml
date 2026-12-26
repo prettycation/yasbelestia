@@ -1,5 +1,6 @@
 pragma ComponentBehavior: Bound
 
+import "../../layouts"
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Shapes
@@ -120,7 +121,7 @@ Item {
     ]
 
     // Kept in this widget's data folder, apart from the theme's settings
-    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property ThemeDataFolder dataFolder: ThemeDataFolder { widget: "FrameWallpapers" }
     readonly property string dataFile: dataFolder.file("wallpapers.json")
     // Each wallpaper's width / height and main colour ({ key: { a, c } }), read once by wallpaper-files.ps1
     readonly property string analysisFile: dataFolder.file("analysis.json")

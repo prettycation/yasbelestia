@@ -1,5 +1,6 @@
 pragma Singleton
 
+import "../../layouts"
 import QtQuick
 import Yasb
 import Yasb.Common
@@ -10,7 +11,7 @@ import Yasb.Common
 QtObject {
     id: settings
 
-    readonly property DataFolder dataFolder: DataFolder {}
+    readonly property ThemeDataFolder dataFolder: ThemeDataFolder { widget: "FrameWelcome" }
     readonly property string file: dataFolder.file("settings.json")
     // Earlier versions kept the settings straight in %LOCALAPPDATA%\YASB, the oldest in two files; they move in here
     readonly property string oldFile: "%LOCALAPPDATA%/YASB/yasbelestia.json"
